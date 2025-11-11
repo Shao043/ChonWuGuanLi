@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/base :: html}">
+<head>
+    <title id="pageTitle" th:text="${isNew ? '添加预约服务' : '编辑预约服务'} + ' - 宠物管理系统'">添加预约服务 - 宠物管理系统</title>
+    <th:block id="additionalStyles">
+        <!-- 如果需要额外的CSS可以放在这里 -->
+    </th:block>
+</head>
+<body>
+    <h1 id="pageHeader" th:text="${isNew ? '添加预约服务' : '编辑预约服务'}">添加预约服务</h1>
+    
+    <div id="content">
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- 错误消息 -->
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+                
+                <div class="card">
+                    <div class="card-body">
+                        <form th:action="${isNew ? '/appointments/new' : '/appointments/' + appointmentId + '/edit'}" 
+                              th:method="post" 
+                              th:object="${appointment}">
+                            
+                            <!-- 宠物选择 -->
+                            <div class="mb-3">
+                                <label for="petId" class="form-label">宠物 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="petId" th:field="*{petId}" required>
+                                    <option value="">-- 选择宠物 --</option>
+                                    <option th:each="pet : ${pets}" 
+                                            th:value="${pet.id}" 
+                                            th:text="${pet.name + ' (' + pet.type + ', ' + pet.owner.name + ')'}">小白 (狗, 张三)</option>
+                                </select>
+                                <div class="text-danger" th:if="${#fields.hasErrors('petId')}" th:errors="*{petId}"></div>
+                            </div>
+                            
+                            <!-- 服务类型 -->
+                            <div class="mb-3">
+                                <label for="serviceType" class="form-label">服务类型 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="serviceType" th:field="*{serviceType}" required>
+                                    <option value="">-- 选择服务类型 --</option>
+                                    <option th:each="type : ${serviceTypes}" 
+                                            th:value="${type}" 
+                                            th:text="${type}">洗澡</option>
+                                </select>
+                                <div class="text-danger" th:if="${#fields.hasErrors('serviceType')}" th:errors="*{serviceType}"></div>
+                            </div>
+                            
+                            <!-- 预约日期时间 -->
+                            <div class="mb-3">
+                                <label for="appointmentDate" class="form-label">预约日期时间 <span class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control" id="appointmentDate" th:field="*{appointmentDate}" 
+                                       th:min="${today}" required>
+                                <div class="text-danger" th:if="${#fields.hasErrors('appointmentDate')}" th:errors="*{appointmentDate}"></div>
+                            </div>
+                            
+                            <!-- 状态 -->
+                            <div class="mb-3">
+                                <label for="status" class="form-label">状态 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="status" th:field="*{status}" required>
+                                    <option th:each="statusOption : ${statusOptions}" 
+                                            th:value="${statusOption}" 
+                                            th:text="${statusOption}">待确认</option>
+                                </select>
+                                <div class="text-danger" th:if="${#fields.hasErrors('status')}" th:errors="*{status}"></div>
+                            </div>
+                            
+                            <!-- 备注 -->
+                            <div class="mb-3">
+                                <label for="remarks" class="form-label">备注</label>
+                                <textarea class="form-control" id="remarks" th:field="*{remarks}" rows="3"></textarea>
+                                <div class="text-danger" th:if="${#fields.hasErrors('remarks')}" th:errors="*{remarks}"></div>
+                            </div>
+                            
+                            <!-- 操作按钮 -->
+                            <div class="text-end mt-4">
+                                <a th:href="@{/appointments}" class="btn btn-secondary me-2">取消</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-circle"></i> 
+                                    <span th:text="${isNew ? '保存' : '更新'}">保存</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">填写说明</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>宠物：</strong> 必选，选择需要预约服务的宠物。</p>
+                        <p><strong>服务类型：</strong> 必选，选择需要预约的服务类型，如洗澡、美容、体检等。</p>
+                        <p><strong>预约日期时间：</strong> 必填，预约的具体日期和时间。</p>
+                        <p><strong>状态：</strong> 必选，预约的当前状态。新建预约默认为"待确认"。</p>
+                        <p><strong>备注：</strong> 选填，可以添加关于预约的其他信息或特殊要求。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <th:block id="additionalScripts">
+        <script>
+            // 如果有需要添加的脚本可以放在这里
+        </script>
+    </th:block>
+</body>
+</html> 

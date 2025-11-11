@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/base :: html}">
+<head>
+    <title id="pageTitle" th:text="${title != null ? title : '今日预约'} + ' - 宠物管理系统'">今日预约 - 宠物管理系统</title>
+    <th:block id="additionalStyles">
+        <!-- 如果需要额外的CSS可以放在这里 -->
+    </th:block>
+</head>
+<body>
+    <h1 id="pageHeader" th:text="${title != null ? title : '今日预约'}">今日预约</h1>
+    
+    <div id="content">
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col">
+                <div class="alert alert-info">
+                    <i class="bi bi-calendar-check me-2"></i>
+                    <span th:text="${date != null ? #temporals.format(date, 'yyyy年MM月dd日') : '今日'}">2023年6月18日</span>
+                    的预约列表
+                </div>
+            </div>
+            <div class="col-auto text-end">
+                <a th:href="@{/appointments}" class="btn btn-secondary me-2">
+                    <i class="bi bi-arrow-left"></i> 返回预约列表
+                </a>
+                <a th:href="@{/appointments/new}" class="btn btn-success">
+                    <i class="bi bi-plus-circle"></i> 添加预约
+                </a>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <div th:if="${#lists.isEmpty(appointments)}" class="alert alert-info">
+                    今日暂无预约记录
+                </div>
+                
+                <div th:if="${!#lists.isEmpty(appointments)}" class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>预约时间</th>
+                                <th>宠物</th>
+                                <th>主人</th>
+                                <th>服务类型</th>
+                                <th>状态</th>
+                                <th>备注</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="appointment : ${appointments}">
+                                <td th:text="${#temporals.format(appointment.appointmentDate, 'HH:mm')}">15:30</td>
+                                <td>
+                                    <a th:href="@{/pets/{id}(id=${appointment.pet.id})}" th:text="${appointment.pet.name}">小白</a>
+                                </td>
+                                <td>
+                                    <a th:href="@{/owners/{id}(id=${appointment.pet.owner.id})}" th:text="${appointment.pet.owner.name}">张三</a>
+                                    <small class="text-muted" th:text="${appointment.pet.owner.phone}">13800138000</small>
+                                </td>
+                                <td th:text="${appointment.serviceType}">洗澡</td>
+                                <td>
+                                    <span class="badge" th:classappend="${
+                                        appointment.status.name() == '待确认' ? 'bg-warning' : 
+                                        appointment.status.name() == '已确认' ? 'bg-info' : 
+                                        appointment.status.name() == '已完成' ? 'bg-success' : 
+                                        appointment.status.name() == '已取消' ? 'bg-danger' : 'bg-secondary'
+                                    }" th:text="${appointment.status}">待确认</span>
+                                </td>
+                                <td th:text="${appointment.remarks != null ? #strings.abbreviate(appointment.remarks, 20) : '-'}">无</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/appointments/{id}(id=${appointment.id})}" class="btn btn-primary" title="查看详情">
+                                            查看
+                                        </a>
+                                        <a th:href="@{/appointments/{id}/edit(id=${appointment.id})}" class="btn btn-warning" title="编辑">
+                                            编辑
+                                        </a>
+                                        <button type="button" class="btn btn-danger" 
+                                                th:data-appointment-id="${appointment.id}" th:data-pet-name="${appointment.pet.name}" th:data-appointment-date="${#temporals.format(appointment.appointmentDate, 'yyyy年MM月dd日')}"
+                                                onclick="confirmDelete(this.getAttribute('data-appointment-id'), this.getAttribute('data-pet-name'), this.getAttribute('data-appointment-date'))"
+                                                title="删除">
+                                            删除
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 删除确认模态框 -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">确认删除</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body">
+                    您确定要删除 <span id="petName" class="fw-bold"></span> 在 <span id="appointmentDate" class="fw-bold"></span> 的预约吗？此操作不可撤销。
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <form id="deleteForm" method="post">
+                        <input type="hidden" name="_csrf" th:value="${_csrf.token}" />
+                        <button type="submit" class="btn btn-danger">删除</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <th:block id="additionalScripts">
+        <script>
+            // 页面加载完成后执行初始化
+            document.addEventListener('DOMContentLoaded', function() {
+                // 确保Bootstrap全局变量可用
+                window.bootstrap = window.bootstrap || {};
+                
+                // 初始化模态框
+                initializeDeleteModal();
+                
+                // 如果有成功或错误消息，设置自动关闭
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    setTimeout(() => {
+                        const closeButton = alert.querySelector('.btn-close');
+                        if (closeButton) {
+                            closeButton.click();
+                        }
+                    }, 5000); // 5秒后自动关闭
+                });
+            });
+            
+            // 初始化删除模态框
+            function initializeDeleteModal() {
+                // 预初始化Bootstrap模态框，避免页面跳转后的错误
+                const modalElement = document.getElementById('deleteModal');
+                if (modalElement && typeof bootstrap !== 'undefined' && typeof bootstrap.Modal !== 'undefined') {
+                    try {
+                        // 初始化但不显示
+                        new bootstrap.Modal(modalElement);
+                    } catch (e) {
+                        console.log('模态框预初始化跳过:', e);
+                    }
+                }
+            }
+            
+            function confirmDelete(appointmentId, petName, appointmentDate) {
+                try {
+                    // 设置模态框内容
+                    const petNameElement = document.getElementById('petName');
+                    if (petNameElement) {
+                        petNameElement.textContent = petName || '未命名宠物';
+                    }
+                    
+                    const appointmentDateElement = document.getElementById('appointmentDate');
+                    if (appointmentDateElement) {
+                        appointmentDateElement.textContent = appointmentDate || '未知日期';
+                    }
+                    
+                    // 设置表单action
+                    const deleteForm = document.getElementById('deleteForm');
+                    if (deleteForm) {
+                        deleteForm.action = '/appointments/' + appointmentId + '/delete';
+                    }
+                    
+                    // 获取模态框元素
+                    const modalElement = document.getElementById('deleteModal');
+                    if (!modalElement) {
+                        throw new Error('无法找到模态框元素');
+                    }
+                    
+                    // 尝试多种方式显示模态框
+                    try {
+                        // 尝试使用Bootstrap 5方式
+                        if (typeof bootstrap !== 'undefined' && typeof bootstrap.Modal !== 'undefined') {
+                            const modal = new bootstrap.Modal(modalElement);
+                            modal.show();
+                        } 
+                        // 尝试使用jQuery方式
+                        else if (typeof $ !== 'undefined' && typeof $.fn.modal !== 'undefined') {
+                            $(modalElement).modal('show');
+                        }
+                        // 使用原生方式
+                        else {
+                            modalElement.style.display = 'block';
+                            modalElement.classList.add('show');
+                            document.body.classList.add('modal-open');
+                            
+                            // 创建背景遮罩
+                            const backdrop = document.createElement('div');
+                            backdrop.className = 'modal-backdrop fade show';
+                            document.body.appendChild(backdrop);
+                        }
+                    } catch (modalError) {
+                        console.error('模态框初始化错误:', modalError);
+                        // 备选方案：直接使用confirm确认
+                        if (confirm('您确定要删除 "' + petName + '" 在 ' + appointmentDate + ' 的预约吗？此操作不可撤销。')) {
+                            if (deleteForm) {
+                                deleteForm.submit();
+                            } else {
+                                // 创建并提交POST表单
+                                const form = document.createElement('form');
+                                form.method = 'POST';
+                                form.action = '/appointments/' + appointmentId + '/delete';
+                                
+                                // 添加CSRF令牌
+                                const csrfInput = document.createElement('input');
+                                csrfInput.type = 'hidden';
+                                csrfInput.name = '_csrf';
+                                csrfInput.value = document.querySelector('meta[name="_csrf"]')?.getAttribute('content') || '';
+                                form.appendChild(csrfInput);
+                                
+                                document.body.appendChild(form);
+                                form.submit();
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error('确认删除操作出错:', error);
+                    // 备选方案：直接使用confirm确认
+                    if (confirm('您确定要删除 "' + petName + '" 在 ' + appointmentDate + ' 的预约吗？此操作不可撤销。')) {
+                        // 创建并提交POST表单
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = '/appointments/' + appointmentId + '/delete';
+                        
+                        // 添加CSRF令牌
+                        const csrfInput = document.createElement('input');
+                        csrfInput.type = 'hidden';
+                        csrfInput.name = '_csrf';
+                        csrfInput.value = document.querySelector('meta[name="_csrf"]')?.getAttribute('content') || '';
+                        form.appendChild(csrfInput);
+                        
+                        document.body.appendChild(form);
+                        form.submit();
+                    }
+                }
+            }
+        </script>
+    </th:block>
+</body>
+</html> 

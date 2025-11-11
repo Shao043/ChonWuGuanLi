@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/base :: html}">
+<head>
+    <title id="pageTitle">健康记录详情 - 宠物管理系统</title>
+    <th:block id="additionalStyles">
+        <!-- 如果需要额外的CSS可以放在这里 -->
+    </th:block>
+</head>
+<body>
+    <h1 id="pageHeader">健康记录详情</h1>
+    
+    <div id="content">
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <!-- 健康记录基本信息 -->
+                        <table class="table">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 30%;">宠物</th>
+                                    <td>
+                                        <a th:href="@{/pets/{id}(id=${healthRecord.pet.id})}" th:text="${healthRecord.pet.name}">小白</a>
+                                        <small class="text-muted" th:text="${'(' + healthRecord.pet.type + ')'}"></small>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>记录类型</th>
+                                    <td th:text="${healthRecord.recordType}">体检</td>
+                                </tr>
+                                <tr>
+                                    <th>记录日期</th>
+                                    <td th:text="${#temporals.format(healthRecord.recordDate, 'yyyy-MM-dd')}">2023-06-15</td>
+                                </tr>
+                                <tr>
+                                    <th>描述</th>
+                                    <td th:text="${healthRecord.description}">常规体检，各项指标正常。体重适中，被毛有光泽。</td>
+                                </tr>
+                                <tr>
+                                    <th>下次访问日期</th>
+                                    <td th:text="${healthRecord.nextVisitDate != null ? #temporals.format(healthRecord.nextVisitDate, 'yyyy-MM-dd') : '无'}">2023-12-15</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        
+                        <!-- 操作按钮 -->
+                        <div class="text-end mt-3">
+                            <a th:href="@{/health-records}" class="btn btn-secondary me-2">
+                                <i class="bi bi-arrow-left"></i> 返回列表
+                            </a>
+                            <a th:href="@{/health-records/{id}/edit(id=${healthRecord.id})}" class="btn btn-primary me-2">
+                                <i class="bi bi-pencil"></i> 编辑
+                            </a>
+                            <button type="button" class="btn btn-danger" 
+                                    th:data-id="${healthRecord.id}" 
+                                    th:data-pet-name="${healthRecord.pet.name}"
+                                    onclick="confirmDelete(this.getAttribute('data-id'), this.getAttribute('data-pet-name'))">
+                                <i class="bi bi-trash"></i> 删除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <!-- 宠物信息卡片 -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">宠物信息</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-3">
+                            <img th:if="${healthRecord.pet.photoUrl}" th:src="${healthRecord.pet.photoUrl}" alt="宠物照片" 
+                                 class="img-thumbnail" style="max-height: 150px;">
+                            <div th:unless="${healthRecord.pet.photoUrl}" class="bg-light d-flex align-items-center justify-content-center" 
+                                 style="height: 150px;">
+                                <i class="bi bi-image text-secondary" style="font-size: 3rem;"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <strong>名称：</strong>
+                            <span th:text="${healthRecord.pet.name}">小白</span>
+                        </div>
+                        <div class="mb-2">
+                            <strong>类型：</strong>
+                            <span th:text="${healthRecord.pet.type}">狗</span>
+                        </div>
+                        <div class="mb-2">
+                            <strong>品种：</strong>
+                            <span th:text="${healthRecord.pet.breed != null ? healthRecord.pet.breed : '-'}">柴犬</span>
+                        </div>
+                        <div class="mb-2">
+                            <strong>主人：</strong>
+                            <a th:href="@{/owners/{id}(id=${healthRecord.pet.owner.id})}" th:text="${healthRecord.pet.owner.name}">张三</a>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <a th:href="@{/pets/{id}(id=${healthRecord.pet.id})}" class="btn btn-outline-primary btn-sm w-100">
+                                查看宠物详情
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 快速链接 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">快速操作</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group">
+                            <a th:href="@{/health-records/new(petId=${healthRecord.pet.id})}" class="list-group-item list-group-item-action">
+                                <i class="bi bi-plus-circle me-2"></i> 添加新健康记录
+                            </a>
+                            <a th:href="@{/appointments/new(petId=${healthRecord.pet.id})}" class="list-group-item list-group-item-action">
+                                <i class="bi bi-calendar-plus me-2"></i> 预约服务
+                            </a>
+                            <a th:href="@{/health-records/pet/{petId}(petId=${healthRecord.pet.id})}" class="list-group-item list-group-item-action">
+                                <i class="bi bi-clipboard2-pulse me-2"></i> 查看该宠物所有健康记录
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 删除确认模态框 -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">确认删除</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body">
+                    您确定要删除 <span id="petName" class="fw-bold"></span> 的健康记录吗？此操作不可撤销。
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <form id="deleteForm" method="post">
+                        <input type="hidden" name="_csrf" th:value="${_csrf.token}" />
+                        <button type="submit" class="btn btn-danger">删除</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <th:block id="additionalScripts">
+        <script>
+            // 确保Bootstrap全局变量可用
+            var bootstrap = window.bootstrap || {};
+            
+            function confirmDelete(id, petName) {
+                try {
+                    // 设置模态框内容
+                    const petNameElement = document.getElementById('petName');
+                    if (petNameElement) {
+                        petNameElement.textContent = petName || '未命名宠物';
+                    }
+                    
+                    // 设置表单action
+                    const deleteForm = document.getElementById('deleteForm');
+                    if (deleteForm) {
+                        deleteForm.action = '/health-records/' + id + '/delete';
+                    }
+                    
+                    // 获取模态框元素
+                    const modalElement = document.getElementById('deleteModal');
+                    if (!modalElement) {
+                        throw new Error('无法找到模态框元素');
+                    }
+                    
+                    // 以更安全的方式初始化和显示模态框
+                    if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                        const deleteModal = new bootstrap.Modal(modalElement);
+                        deleteModal.show();
+                    } else {
+                        // 如果bootstrap不可用，使用原生方式显示
+                        modalElement.style.display = 'block';
+                        modalElement.classList.add('show');
+                    }
+                } catch (error) {
+                    console.error('确认删除操作出错:', error);
+                    // 备选方案：直接使用confirm确认
+                    if (confirm('您确定要删除 "' + petName + '" 的健康记录吗？此操作不可撤销。')) {
+                        // 创建并提交POST表单
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = '/health-records/' + id + '/delete';
+                        
+                        // 添加CSRF令牌
+                        const csrfInput = document.createElement('input');
+                        csrfInput.type = 'hidden';
+                        csrfInput.name = '_csrf';
+                        csrfInput.value = document.querySelector('meta[name="_csrf"]')?.getAttribute('content') || '';
+                        form.appendChild(csrfInput);
+                        
+                        document.body.appendChild(form);
+                        form.submit();
+                    }
+                }
+            }
+        </script>
+    </th:block>
+</body>
+</html> 

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - 宠物管理系统</title>
+    
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.0/css/bootstrap.min.css}">
+    
+    <style>
+        body {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            padding-top: 40px;
+            padding-bottom: 40px;
+            background-color: #f5f5f5;
+        }
+        
+        .form-register {
+            width: 100%;
+            max-width: 400px;
+            padding: 15px;
+            margin: auto;
+        }
+        
+        .form-register .form-floating:focus-within {
+            z-index: 2;
+        }
+    </style>
+</head>
+<body class="text-center">
+    
+    <main class="form-register">
+        <form th:action="@{/register}" method="post" th:object="${user}">
+            <h1 class="h3 mb-3 fw-normal">宠物管理系统</h1>
+            <h2 class="h5 mb-3 fw-normal">注册新账号</h2>
+            
+            <!-- 注册错误信息 -->
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}">
+                错误信息
+            </div>
+            
+            <div class="form-floating mb-2">
+                <input type="text" class="form-control" id="username" name="username" placeholder="用户名" required autofocus 
+                       th:field="*{username}" th:errorclass="is-invalid" autocomplete="username">
+                <label for="username">用户名</label>
+                <div class="invalid-feedback" th:if="${#fields.hasErrors('username')}" th:errors="*{username}">
+                    用户名错误信息
+                </div>
+            </div>
+            
+            <div class="form-floating mb-2">
+                <input type="password" class="form-control" id="password" name="password" placeholder="密码" required 
+                       th:field="*{password}" th:errorclass="is-invalid" autocomplete="new-password">
+                <label for="password">密码</label>
+                <div class="invalid-feedback" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">
+                    密码错误信息
+                </div>
+            </div>
+            
+            <div class="form-floating mb-3">
+                <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" placeholder="确认密码" required autocomplete="new-password">
+                <label for="confirmPassword">确认密码</label>
+            </div>
+            
+            <button class="w-100 btn btn-lg btn-primary" type="submit">注册</button>
+            
+            <p class="mt-3">
+                已有账号？<a th:href="@{/login}">登录</a>
+            </p>
+            
+            <p class="mt-5 mb-3 text-muted">&copy; 2023 宠物管理系统</p>
+        </form>
+    </main>
+    
+    <!-- Bootstrap JS -->
+    <script th:src="@{/webjars/bootstrap/5.3.0/js/bootstrap.bundle.min.js}"></script>
+    
+    <!-- 密码验证脚本 -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.querySelector('form');
+            const password = document.getElementById('password');
+            const confirmPassword = document.getElementById('confirmPassword');
+            
+            form.addEventListener('submit', function(event) {
+                if (password.value !== confirmPassword.value) {
+                    event.preventDefault();
+                    alert('两次输入的密码不匹配，请重新输入');
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

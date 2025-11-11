@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/base :: html}">
+<head>
+    <title id="pageTitle">宠物列表 - 宠物管理系统</title>
+    <th:block id="additionalStyles">
+        <!-- 如果需要额外的CSS可以放在这里 -->
+    </th:block>
+</head>
+<body>
+    <h1 id="pageHeader">宠物列表</h1>
+    
+    <div id="content">
+        <!-- 提示消息 -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <span th:text="${successMessage}">操作成功</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${errorMessage}">操作失败</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col">
+                <form th:action="@{/pets}" method="get" class="row g-2">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" id="search" name="keyword" 
+                               th:value="${keyword}" placeholder="搜索宠物名称、类型或品种">
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i> 搜索
+                        </button>
+                    </div>
+                    <div class="col-auto">
+                        <a th:href="@{/pets}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> 清除
+                        </a>
+                    </div>
+                </form>
+            </div>
+            <div class="col-auto text-end">
+                <a th:href="@{/pets/new}" class="btn btn-success">
+                    <i class="bi bi-plus-circle"></i> 添加宠物
+                </a>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <div th:if="${#lists.isEmpty(pets)}" class="alert alert-info">
+                    暂无宠物记录
+                </div>
+                
+                <div th:if="${!#lists.isEmpty(pets)}" class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>照片</th>
+                                <th>名称</th>
+                                <th>类型</th>
+                                <th>品种</th>
+                                <th>性别</th>
+                                <th>出生日期</th>
+                                <th>主人</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="pet : ${pets}">
+                                <td>
+                                    <img th:if="${pet.photoUrl}" th:src="${pet.photoUrl}" alt="宠物照片" 
+                                         class="img-thumbnail" style="width: 50px; height: 50px; object-fit: cover;">
+                                    <div th:unless="${pet.photoUrl}" class="bg-light d-flex align-items-center justify-content-center" 
+                                         style="width: 50px; height: 50px;">
+                                        <i class="bi bi-image text-secondary"></i>
+                                    </div>
+                                </td>
+                                <td th:text="${pet.name}">小白</td>
+                                <td th:text="${pet.type}">狗</td>
+                                <td th:text="${pet.breed}">柴犬</td>
+                                <td th:text="${pet.gender}">雄性</td>
+                                <td th:text="${pet.birthDate != null ? #temporals.format(pet.birthDate, 'yyyy-MM-dd') : '-'}">2021-05-15</td>
+                                <td>
+                                    <a th:href="@{/owners/{id}(id=${pet.owner.id})}" th:text="${pet.owner.name}">张先生</a>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/pets/{id}(id=${pet.id})}" class="btn btn-primary" title="查看详情">
+                                            查看
+                                        </a>
+                                        <a th:href="@{/pets/{id}/edit(id=${pet.id})}" class="btn btn-warning" title="编辑">
+                                            编辑
+                                        </a>
+                                        <button type="button" class="btn btn-danger" 
+                                                th:data-pet-id="${pet.id}" th:data-pet-name="${pet.name}"
+                                                onclick="confirmDelete(this.getAttribute('data-pet-id'), this.getAttribute('data-pet-name'))"
+                                                title="删除">
+                                            删除
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <div th:if="${totalPages > 1}" class="d-flex justify-content-center mt-4">
+                        <nav>
+                            <ul class="pagination">
+                                <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
+                                    <a class="page-link" th:href="@{/pets(page=${0}, size=${size}, keyword=${keyword})}" aria-label="首页">
+                                        <span aria-hidden="true">&laquo;&laquo;</span>
+                                    </a>
+                                </li>
+                                <li class="page-item" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
+                                    <a class="page-link" th:href="@{/pets(page=${currentPage - 1}, size=${size}, keyword=${keyword})}" aria-label="上一页">
+                                        <span aria-hidden="true">&laquo;</span>
+                                    </a>
+                                </li>
+                                <li class="page-item" th:each="i : ${#numbers.sequence(startPage, endPage)}"
+                                    th:classappend="${currentPage == i ? 'active' : ''}">
+                                    <a class="page-link" th:href="@{/pets(page=${i}, size=${size}, keyword=${keyword})}" th:text="${i + 1}"></a>
+                                </li>
+                                <li class="page-item" th:classappend="${currentPage + 1 >= totalPages ? 'disabled' : ''}">
+                                    <a class="page-link" th:href="@{/pets(page=${currentPage + 1}, size=${size}, keyword=${keyword})}" aria-label="下一页">
+                                        <span aria-hidden="true">&raquo;</span>
+                                    </a>
+                                </li>
+                                <li class="page-item" th:classappend="${currentPage + 1 >= totalPages ? 'disabled' : ''}">
+                                    <a class="page-link" th:href="@{/pets(page=${totalPages - 1}, size=${size}, keyword=${keyword})}" aria-label="尾页">
+                                        <span aria-hidden="true">&raquo;&raquo;</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 删除确认模态框 -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">确认删除</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body">
+                    您确定要删除宠物 <span id="petName" class="fw-bold"></span> 吗？此操作不可撤销。
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <form id="deleteForm" method="post">
+                        <input type="hidden" name="_csrf" th:value="${_csrf.token}" />
+                        <button type="submit" class="btn btn-danger">删除</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <th:block id="additionalScripts">
+        <script>
+            // 页面加载完成后执行初始化
+            document.addEventListener('DOMContentLoaded', function() {
+                // 确保Bootstrap全局变量可用
+                window.bootstrap = window.bootstrap || {};
+                
+                // 初始化模态框
+                initializeDeleteModal();
+                
+                // 如果有成功或错误消息，设置自动关闭
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    setTimeout(() => {
+                        const closeButton = alert.querySelector('.btn-close');
+                        if (closeButton) {
+                            closeButton.click();
+                        }
+                    }, 5000); // 5秒后自动关闭
+                });
+            });
+            
+            // 初始化删除模态框
+            function initializeDeleteModal() {
+                // 预初始化Bootstrap模态框，避免页面跳转后的错误
+                const modalElement = document.getElementById('deleteModal');
+                if (modalElement && typeof bootstrap !== 'undefined' && typeof bootstrap.Modal !== 'undefined') {
+                    try {
+                        // 初始化但不显示
+                        new bootstrap.Modal(modalElement);
+                    } catch (e) {
+                        console.log('模态框预初始化跳过:', e);
+                    }
+                }
+            }
+            
+            function confirmDelete(petId, petName) {
+                try {
+                    // 设置模态框内容
+                    const petNameElement = document.getElementById('petName');
+                    if (petNameElement) {
+                        petNameElement.textContent = petName || '未命名宠物';
+                    }
+                    
+                    // 设置表单action
+                    const deleteForm = document.getElementById('deleteForm');
+                    if (deleteForm) {
+                        deleteForm.action = '/pets/' + petId + '/delete';
+                    }
+                    
+                    // 获取模态框元素
+                    const modalElement = document.getElementById('deleteModal');
+                    if (!modalElement) {
+                        throw new Error('无法找到模态框元素');
+                    }
+                    
+                    // 尝试多种方式显示模态框
+                    try {
+                        // 尝试使用Bootstrap 5方式
+                        if (typeof bootstrap !== 'undefined' && typeof bootstrap.Modal !== 'undefined') {
+                            const modal = new bootstrap.Modal(modalElement);
+                            modal.show();
+                        } 
+                        // 尝试使用jQuery方式
+                        else if (typeof $ !== 'undefined' && typeof $.fn.modal !== 'undefined') {
+                            $(modalElement).modal('show');
+                        }
+                        // 使用原生方式
+                        else {
+                            modalElement.style.display = 'block';
+                            modalElement.classList.add('show');
+                            document.body.classList.add('modal-open');
+                            
+                            // 创建背景遮罩
+                            const backdrop = document.createElement('div');
+                            backdrop.className = 'modal-backdrop fade show';
+                            document.body.appendChild(backdrop);
+                        }
+                    } catch (modalError) {
+                        console.error('模态框初始化错误:', modalError);
+                        // 备选方案：直接使用confirm确认
+                        if (confirm('您确定要删除宠物 "' + petName + '" 吗？此操作不可撤销。')) {
+                            if (deleteForm) {
+                                deleteForm.submit();
+                            } else {
+                                // 创建并提交POST表单
+                                const form = document.createElement('form');
+                                form.method = 'POST';
+                                form.action = '/pets/' + petId + '/delete';
+                                
+                                // 添加CSRF令牌
+                                const csrfInput = document.createElement('input');
+                                csrfInput.type = 'hidden';
+                                csrfInput.name = '_csrf';
+                                csrfInput.value = document.querySelector('meta[name="_csrf"]')?.getAttribute('content') || '';
+                                form.appendChild(csrfInput);
+                                
+                                document.body.appendChild(form);
+                                form.submit();
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error('确认删除操作出错:', error);
+                    // 备选方案：直接使用confirm确认
+                    if (confirm('您确定要删除宠物 "' + petName + '" 吗？此操作不可撤销。')) {
+                        // 创建并提交POST表单
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = '/pets/' + petId + '/delete';
+                        
+                        // 添加CSRF令牌
+                        const csrfInput = document.createElement('input');
+                        csrfInput.type = 'hidden';
+                        csrfInput.name = '_csrf';
+                        csrfInput.value = document.querySelector('meta[name="_csrf"]')?.getAttribute('content') || '';
+                        form.appendChild(csrfInput);
+                        
+                        document.body.appendChild(form);
+                        form.submit();
+                    }
+                }
+            }
+        </script>
+    </th:block>
+</body>
+</html> 

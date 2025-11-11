@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/base :: html}">
+<head>
+    <title id="pageTitle" th:text="${isEdit ? '编辑宠物' : '添加宠物'} + ' - 宠物管理系统'">添加宠物 - 宠物管理系统</title>
+    <th:block id="additionalStyles">
+        <!-- 如果需要额外的CSS可以放在这里 -->
+    </th:block>
+</head>
+<body>
+    <h1 id="pageHeader" th:text="${isEdit ? '编辑宠物' : '添加宠物'}">添加宠物</h1>
+    
+    <div id="content">
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- 错误消息 -->
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+                
+                <div class="card">
+                    <div class="card-body">
+                        <form th:action="${isEdit ? '/pets/' + petDTO.id : '/pets'}" 
+                              method="post" 
+                              th:object="${petDTO}"
+                              enctype="multipart/form-data">
+                            
+                            <!-- 宠物名称 -->
+                            <div class="mb-3">
+                                <label for="name" class="form-label">宠物名称 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="name" th:field="*{name}" required>
+                                <div class="text-danger" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+                            </div>
+                            
+                            <!-- 宠物类型 -->
+                            <div class="mb-3">
+                                <label for="type" class="form-label">宠物类型 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="type" th:field="*{type}" placeholder="如：猫、狗、兔子等" required>
+                                <div class="text-danger" th:if="${#fields.hasErrors('type')}" th:errors="*{type}"></div>
+                            </div>
+                            
+                            <!-- 宠物品种 -->
+                            <div class="mb-3">
+                                <label for="breed" class="form-label">品种</label>
+                                <input type="text" class="form-control" id="breed" th:field="*{breed}" placeholder="如：柴犬、暹罗猫等">
+                            </div>
+                            
+                            <!-- 宠物性别 -->
+                            <div class="mb-3">
+                                <label class="form-label">性别 <span class="text-danger">*</span></label>
+                                <div>
+                                    <div class="form-check form-check-inline" th:each="gender : ${genders}">
+                                        <input class="form-check-input" type="radio" 
+                                               th:field="*{gender}" 
+                                               th:value="${gender}" 
+                                               th:id="${'gender-' + gender}" required>
+                                        <label class="form-check-label" th:for="${'gender-' + gender}" th:text="${gender}">性别</label>
+                                    </div>
+                                    <div class="text-danger" th:if="${#fields.hasErrors('gender')}" th:errors="*{gender}"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- 宠物出生日期 -->
+                            <div class="mb-3">
+                                <label for="birthDate" class="form-label">出生日期</label>
+                                <input type="date" class="form-control" id="birthDate" th:field="*{birthDate}">
+                            </div>
+                            
+                            <!-- 宠物主人 -->
+                            <div class="mb-3">
+                                <label for="ownerId" class="form-label">宠物主人 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="ownerId" th:field="*{ownerId}" required>
+                                    <option value="">-- 选择宠物主人 --</option>
+                                    <option th:each="owner : ${owners}" 
+                                            th:value="${owner.id}" 
+                                            th:text="${owner.name + ' (' + owner.phone + ')'}">张三 (13800138000)</option>
+                                </select>
+                                <div class="text-danger" th:if="${#fields.hasErrors('ownerId')}" th:errors="*{ownerId}"></div>
+                                <div class="mt-2">
+                                    <a th:href="@{/owners/new}" class="btn btn-link btn-sm" target="_blank">
+                                        <i class="bi bi-person-plus"></i> 添加新主人
+                                    </a>
+                                </div>
+                            </div>
+                            
+                            <!-- 宠物照片 -->
+                            <div class="mb-3">
+                                <label for="photo" class="form-label">宠物照片</label>
+                                <input type="file" class="form-control" id="photo" name="photo" accept="image/*">
+                                <div class="mt-2" th:if="${petDTO.photoUrl}">
+                                    <p class="mb-1">当前照片：</p>
+                                    <img th:src="${petDTO.photoUrl}" alt="宠物照片" class="img-thumbnail" style="max-height: 150px;">
+                                </div>
+                            </div>
+                            
+                            <!-- 操作按钮 -->
+                            <div class="text-end mt-4">
+                                <a th:href="@{/pets}" class="btn btn-secondary me-2">取消</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-circle"></i> 
+                                    <span th:text="${isEdit ? '更新' : '保存'}">保存</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">填写说明</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>宠物名称：</strong> 必填，输入宠物的名字。</p>
+                        <p><strong>宠物类型：</strong> 必填，如猫、狗、兔子等。</p>
+                        <p><strong>品种：</strong> 选填，如柴犬、暹罗猫等。</p>
+                        <p><strong>性别：</strong> 必选，选择宠物的性别。</p>
+                        <p><strong>出生日期：</strong> 选填，宠物的出生日期。</p>
+                        <p><strong>宠物主人：</strong> 必选，从下拉列表中选择宠物的主人。如果主人不在列表中，可以点击"添加新主人"。</p>
+                        <p><strong>宠物照片：</strong> 选填，上传宠物的照片。支持jpg、png等常见图片格式。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <th:block id="additionalScripts">
+        <script>
+            // 如果有需要添加的脚本可以放在这里
+        </script>
+    </th:block>
+</body>
+</html> 

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/base :: html}">
+<head>
+    <title id="pageTitle" th:text="${isNew ? '添加宠物主人' : '编辑宠物主人'} + ' - 宠物管理系统'">添加宠物主人 - 宠物管理系统</title>
+    <th:block id="additionalStyles">
+        <!-- 如果需要额外的CSS可以放在这里 -->
+    </th:block>
+</head>
+<body>
+    <h1 id="pageHeader" th:text="${isNew ? '添加宠物主人' : '编辑宠物主人'}">添加宠物主人</h1>
+    
+    <div id="content">
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- 错误消息 -->
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+                
+                <div class="card">
+                    <div class="card-body">
+                        <form th:action="${isNew ? '/owners/new' : '/owners/' + ownerId + '/edit'}" 
+                              th:method="post" 
+                              th:object="${owner}">
+                            
+                            <!-- 姓名 -->
+                            <div class="mb-3">
+                                <label for="name" class="form-label">姓名 <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="name" th:field="*{name}" required>
+                                <div class="text-danger" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+                            </div>
+                            
+                            <!-- 电话 -->
+                            <div class="mb-3">
+                                <label for="phone" class="form-label">电话 <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control" id="phone" th:field="*{phone}" required>
+                                <div class="text-danger" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+                            </div>
+                            
+                            <!-- 邮箱 -->
+                            <div class="mb-3">
+                                <label for="email" class="form-label">邮箱</label>
+                                <input type="email" class="form-control" id="email" th:field="*{email}">
+                                <div class="text-danger" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                            </div>
+                            
+                            <!-- 地址 -->
+                            <div class="mb-3">
+                                <label for="address" class="form-label">地址</label>
+                                <textarea class="form-control" id="address" th:field="*{address}" rows="3"></textarea>
+                                <div class="text-danger" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></div>
+                            </div>
+                            
+                            <!-- 操作按钮 -->
+                            <div class="text-end mt-4">
+                                <a th:href="@{/owners}" class="btn btn-secondary me-2">取消</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-circle"></i> 
+                                    <span th:text="${isNew ? '保存' : '更新'}">保存</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">填写说明</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>姓名：</strong> 必填，宠物主人的姓名。</p>
+                        <p><strong>电话：</strong> 必填，宠物主人的联系电话，用于紧急联系。</p>
+                        <p><strong>邮箱：</strong> 选填，宠物主人的电子邮箱，用于接收通知。</p>
+                        <p><strong>地址：</strong> 选填，宠物主人的居住地址。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <th:block id="additionalScripts">
+        <script>
+            // 如果有需要添加的脚本可以放在这里
+        </script>
+    </th:block>
+</body>
+</html> 

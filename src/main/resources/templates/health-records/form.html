@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/base :: html}">
+<head>
+    <title id="pageTitle" th:text="${isNew ? '添加健康记录' : '编辑健康记录'} + ' - 宠物管理系统'">添加健康记录 - 宠物管理系统</title>
+    <th:block id="additionalStyles">
+        <!-- 如果需要额外的CSS可以放在这里 -->
+    </th:block>
+</head>
+<body>
+    <h1 id="pageHeader" th:text="${isNew ? '添加健康记录' : '编辑健康记录'}">添加健康记录</h1>
+    
+    <div id="content">
+        <div class="row">
+            <div class="col-lg-8">
+                <!-- 错误消息 -->
+                <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+                
+                <div class="card">
+                    <div class="card-body">
+                        <form th:action="${isNew ? '/health-records/new' : '/health-records/' + healthRecordId + '/edit'}" 
+                              th:method="post" 
+                              th:object="${healthRecord}">
+                            
+                            <!-- 宠物选择 -->
+                            <div class="mb-3">
+                                <label for="petId" class="form-label">宠物 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="petId" th:field="*{petId}" required>
+                                    <option value="">-- 选择宠物 --</option>
+                                    <option th:each="pet : ${pets}" 
+                                            th:value="${pet.id}" 
+                                            th:text="${pet.name + ' (' + pet.type + ', ' + pet.owner.name + ')'}">小白 (狗, 张三)</option>
+                                </select>
+                                <div class="text-danger" th:if="${#fields.hasErrors('petId')}" th:errors="*{petId}"></div>
+                            </div>
+                            
+                            <!-- 记录类型 -->
+                            <div class="mb-3">
+                                <label for="recordType" class="form-label">记录类型 <span class="text-danger">*</span></label>
+                                <select class="form-select" id="recordType" th:field="*{recordType}" required>
+                                    <option value="">-- 选择记录类型 --</option>
+                                    <option th:each="type : ${recordTypes}" 
+                                            th:value="${type}" 
+                                            th:text="${type}">体检</option>
+                                </select>
+                                <div class="text-danger" th:if="${#fields.hasErrors('recordType')}" th:errors="*{recordType}"></div>
+                            </div>
+                            
+                            <!-- 记录日期 -->
+                            <div class="mb-3">
+                                <label for="recordDate" class="form-label">记录日期 <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="recordDate" th:field="*{recordDate}" required>
+                                <div class="text-danger" th:if="${#fields.hasErrors('recordDate')}" th:errors="*{recordDate}"></div>
+                            </div>
+                            
+                            <!-- 描述 -->
+                            <div class="mb-3">
+                                <label for="description" class="form-label">描述 <span class="text-danger">*</span></label>
+                                <textarea class="form-control" id="description" th:field="*{description}" rows="4" required></textarea>
+                                <div class="text-danger" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                            </div>
+                            
+                            <!-- 下次访问日期 -->
+                            <div class="mb-3">
+                                <label for="nextVisitDate" class="form-label">下次访问日期</label>
+                                <input type="date" class="form-control" id="nextVisitDate" th:field="*{nextVisitDate}">
+                                <div class="text-danger" th:if="${#fields.hasErrors('nextVisitDate')}" th:errors="*{nextVisitDate}"></div>
+                            </div>
+                            
+                            <!-- 操作按钮 -->
+                            <div class="text-end mt-4">
+                                <a th:href="@{/health-records}" class="btn btn-secondary me-2">取消</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-circle"></i> 
+                                    <span th:text="${isNew ? '保存' : '更新'}">保存</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">填写说明</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>宠物：</strong> 必选，选择要记录健康信息的宠物。</p>
+                        <p><strong>记录类型：</strong> 必选，选择健康记录的类型，如体检、疫苗接种等。</p>
+                        <p><strong>记录日期：</strong> 必填，健康记录的日期。</p>
+                        <p><strong>描述：</strong> 必填，详细描述健康记录的内容，如体检结果、接种疫苗的种类等。</p>
+                        <p><strong>下次访问日期：</strong> 选填，如果需要后续跟进，可以设置下次访问日期。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <th:block id="additionalScripts">
+        <script>
+            // 如果有需要添加的脚本可以放在这里
+        </script>
+    </th:block>
+</body>
+</html> 

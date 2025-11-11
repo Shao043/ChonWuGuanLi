@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/base :: html}">
+<head>
+    <title id="pageTitle">健康记录列表 - 宠物管理系统</title>
+    <th:block id="additionalStyles">
+        <!-- 如果需要额外的CSS可以放在这里 -->
+    </th:block>
+</head>
+<body>
+    <h1 id="pageHeader">健康记录列表</h1>
+    
+    <div id="content">
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <span th:text="${successMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${errorMessage}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        
+        <div class="row mb-4">
+            <div class="col">
+                <form th:action="@{/health-records}" method="get" class="row g-2">
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" id="search" name="keyword" 
+                               th:value="${keyword}" placeholder="搜索宠物名称或记录类型">
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i> 搜索
+                        </button>
+                    </div>
+                    <div class="col-auto">
+                        <a th:href="@{/health-records}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> 清除
+                        </a>
+                    </div>
+                </form>
+            </div>
+            <div class="col-auto text-end">
+                <a th:href="@{/health-records/new}" class="btn btn-success">
+                    <i class="bi bi-plus-circle"></i> 添加健康记录
+                </a>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-body">
+                <div th:if="${#lists.isEmpty(healthRecords)}" class="alert alert-info">
+                    暂无健康记录
+                </div>
+                
+                <div th:if="${!#lists.isEmpty(healthRecords)}" class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>宠物</th>
+                                <th>记录类型</th>
+                                <th>记录日期</th>
+                                <th>描述</th>
+                                <th>下次访问日期</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="record : ${healthRecords}">
+                                <td>
+                                    <a th:href="@{/pets/{id}(id=${record.pet.id})}" th:text="${record.pet.name}">小白</a>
+                                </td>
+                                <td th:text="${record.recordType}">体检</td>
+                                <td th:text="${#temporals.format(record.recordDate, 'yyyy-MM-dd')}">2023-06-15</td>
+                                <td th:text="${#strings.abbreviate(record.description, 30)}">常规体检</td>
+                                <td th:text="${record.nextVisitDate != null ? #temporals.format(record.nextVisitDate, 'yyyy-MM-dd') : '-'}">2023-12-15</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/health-records/{id}(id=${record.id})}" class="btn btn-primary" title="查看详情">
+                                            查看
+                                        </a>
+                                        <a th:href="@{/health-records/{id}/edit(id=${record.id})}" class="btn btn-warning" title="编辑">
+                                            编辑
+                                        </a>
+                                        <button type="button" class="btn btn-danger" 
+                                                th:data-record-id="${record.id}" th:data-pet-name="${record.pet.name}"
+                                                onclick="confirmDelete(this.getAttribute('data-record-id'), this.getAttribute('data-pet-name'))"
+                                                title="删除">
+                                            删除
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 删除确认模态框 -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">确认删除</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body">
+                    您确定要删除 <span id="petName" class="fw-bold"></span> 的健康记录吗？此操作不可撤销。
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <form id="deleteForm" method="post">
+                        <input type="hidden" name="_csrf" th:value="${_csrf.token}" />
+                        <button type="submit" class="btn btn-danger">删除</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <th:block id="additionalScripts">
+        <script>
+            // 页面加载完成后执行初始化
+            document.addEventListener('DOMContentLoaded', function() {
+                // 确保Bootstrap全局变量可用
+                window.bootstrap = window.bootstrap || {};
+                
+                // 初始化模态框
+                initializeDeleteModal();
+                
+                // 如果有成功或错误消息，设置自动关闭
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(alert => {
+                    setTimeout(() => {
+                        const closeButton = alert.querySelector('.btn-close');
+                        if (closeButton) {
+                            closeButton.click();
+                        }
+                    }, 5000); // 5秒后自动关闭
+                });
+            });
+            
+            // 初始化删除模态框
+            function initializeDeleteModal() {
+                // 预初始化Bootstrap模态框，避免页面跳转后的错误
+                const modalElement = document.getElementById('deleteModal');
+                if (modalElement && typeof bootstrap !== 'undefined' && typeof bootstrap.Modal !== 'undefined') {
+                    try {
+                        // 初始化但不显示
+                        new bootstrap.Modal(modalElement);
+                    } catch (e) {
+                        console.log('模态框预初始化跳过:', e);
+                    }
+                }
+            }
+            
+            function confirmDelete(recordId, petName) {
+                try {
+                    // 设置模态框内容
+                    const petNameElement = document.getElementById('petName');
+                    if (petNameElement) {
+                        petNameElement.textContent = petName || '未命名宠物';
+                    }
+                    
+                    // 设置表单action
+                    const deleteForm = document.getElementById('deleteForm');
+                    if (deleteForm) {
+                        deleteForm.action = '/health-records/' + recordId + '/delete';
+                    }
+                    
+                    // 获取模态框元素
+                    const modalElement = document.getElementById('deleteModal');
+                    if (!modalElement) {
+                        throw new Error('无法找到模态框元素');
+                    }
+                    
+                    // 尝试多种方式显示模态框
+                    try {
+                        // 尝试使用Bootstrap 5方式
+                        if (typeof bootstrap !== 'undefined' && typeof bootstrap.Modal !== 'undefined') {
+                            const modal = new bootstrap.Modal(modalElement);
+                            modal.show();
+                        } 
+                        // 尝试使用jQuery方式
+                        else if (typeof $ !== 'undefined' && typeof $.fn.modal !== 'undefined') {
+                            $(modalElement).modal('show');
+                        }
+                        // 使用原生方式
+                        else {
+                            modalElement.style.display = 'block';
+                            modalElement.classList.add('show');
+                            document.body.classList.add('modal-open');
+                            
+                            // 创建背景遮罩
+                            const backdrop = document.createElement('div');
+                            backdrop.className = 'modal-backdrop fade show';
+                            document.body.appendChild(backdrop);
+                        }
+                    } catch (modalError) {
+                        console.error('模态框初始化错误:', modalError);
+                        // 备选方案：直接使用confirm确认
+                        if (confirm('您确定要删除 "' + petName + '" 的健康记录吗？此操作不可撤销。')) {
+                            if (deleteForm) {
+                                deleteForm.submit();
+                            } else {
+                                // 创建并提交POST表单
+                                const form = document.createElement('form');
+                                form.method = 'POST';
+                                form.action = '/health-records/' + recordId + '/delete';
+                                
+                                // 添加CSRF令牌
+                                const csrfInput = document.createElement('input');
+                                csrfInput.type = 'hidden';
+                                csrfInput.name = '_csrf';
+                                csrfInput.value = document.querySelector('meta[name="_csrf"]')?.getAttribute('content') || '';
+                                form.appendChild(csrfInput);
+                                
+                                document.body.appendChild(form);
+                                form.submit();
+                            }
+                        }
+                    }
+                } catch (error) {
+                    console.error('确认删除操作出错:', error);
+                    // 备选方案：直接使用confirm确认
+                    if (confirm('您确定要删除 "' + petName + '" 的健康记录吗？此操作不可撤销。')) {
+                        // 创建并提交POST表单
+                        const form = document.createElement('form');
+                        form.method = 'POST';
+                        form.action = '/health-records/' + recordId + '/delete';
+                        
+                        // 添加CSRF令牌
+                        const csrfInput = document.createElement('input');
+                        csrfInput.type = 'hidden';
+                        csrfInput.name = '_csrf';
+                        csrfInput.value = document.querySelector('meta[name="_csrf"]')?.getAttribute('content') || '';
+                        form.appendChild(csrfInput);
+                        
+                        document.body.appendChild(form);
+                        form.submit();
+                    }
+                }
+            }
+        </script>
+    </th:block>
+</body>
+</html> 

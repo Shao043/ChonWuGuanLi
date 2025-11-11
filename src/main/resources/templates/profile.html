@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>个人资料 - 宠物管理系统</title>
+    <!-- 引入Font Awesome图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入个人资料页面专用CSS -->
+    <link rel="stylesheet" th:href="@{/css/profile.css}">
+</head>
+<body>
+<div layout:fragment="content" id="pageContent">
+    <div class="profile-container">
+        <!-- 显示成功或错误消息 -->
+        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-circle-check me-2"></i>
+            <span th:text="${successMessage}">操作成功</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fa-solid fa-circle-exclamation me-2"></i>
+            <span th:text="${errorMessage}">操作失败</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <!-- 页面标题 -->
+        <div class="profile-header">
+            <h2><i class="fa-solid fa-user-circle me-2"></i>个人资料</h2>
+            <span class="badge bg-primary ms-2" sec:authentication="principal.role">用户角色</span>
+        </div>
+
+        <div class="row">
+            <!-- 左侧头像和基本信息 -->
+            <div class="col-lg-4 col-md-5 mb-4">
+                <div class="profile-card">
+                    <div class="avatar-container">
+                        <img th:if="${user.avatarUrl}" th:src="${user.avatarUrl}" alt="头像">
+                        <img th:unless="${user.avatarUrl}" src="/img/default-avatar.svg" alt="默认头像">
+                    </div>
+                    
+                    <div class="profile-info">
+                        <h4 th:text="${user.username}">用户名</h4>
+                        <p class="text-muted" th:if="${user.realName}" th:text="${user.realName}">真实姓名</p>
+                        <span class="role-badge" sec:authentication="principal.role">用户角色</span>
+                        
+                        <div class="user-stats mt-4">
+                            <div class="row text-center">
+                                <div class="col">
+                                    <div class="h4 mb-0" th:text="${#temporals.format(user.createTime, 'yyyy-MM-dd')}">2023-01-01</div>
+                                    <small class="text-muted">注册日期</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- 头像上传表单 -->
+                    <form th:action="@{/profile/avatar}" method="post" enctype="multipart/form-data" class="avatar-upload">
+                        <div class="mb-3">
+                            <label for="avatar" class="form-label"><i class="fa-solid fa-camera me-1"></i> 更新头像</label>
+                            <div class="input-group">
+                                <input type="file" class="form-control" id="avatar" name="avatar" accept="image/*" required>
+                                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-upload"></i></button>
+                            </div>
+                            <div class="form-text">支持JPG、PNG格式，建议尺寸200x200像素</div>
+                        </div>
+                    </form>
+                    
+                    <!-- 联系信息 -->
+                    <div class="contact-info mt-4">
+                        <h6 class="text-uppercase text-muted mb-3">联系方式</h6>
+                        
+                        <div class="d-flex align-items-center mb-3" th:if="${user.email}">
+                            <i class="fa-solid fa-envelope text-primary me-3"></i>
+                            <div>
+                                <div class="text-muted small">邮箱</div>
+                                <div th:text="${user.email}">用户邮箱</div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex align-items-center" th:if="${user.phone}">
+                            <i class="fa-solid fa-phone text-primary me-3"></i>
+                            <div>
+                                <div class="text-muted small">电话</div>
+                                <div th:text="${user.phone}">用户电话</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧信息编辑和其他功能 -->
+            <div class="col-lg-8 col-md-7">
+                <div class="profile-content">
+                    <ul class="nav nav-tabs profile-tabs" id="profileTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="basic-tab" data-bs-toggle="tab" data-bs-target="#basic" type="button" role="tab" aria-controls="basic" aria-selected="true">
+                                <i class="fa-solid fa-id-card me-1"></i> 基本资料
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="security-tab" data-bs-toggle="tab" data-bs-target="#security" type="button" role="tab" aria-controls="security" aria-selected="false">
+                                <i class="fa-solid fa-shield-alt me-1"></i> 安全设置
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="tab-content" id="profileTabsContent">
+                        <!-- 基本资料编辑 -->
+                        <div class="tab-pane fade show active" id="basic" role="tabpanel" aria-labelledby="basic-tab">
+                            <h5 class="section-title">
+                                <i class="fa-solid fa-user-edit me-2"></i>编辑个人资料
+                            </h5>
+                            <form th:action="@{/profile/update}" method="post" th:object="${profileDTO}">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="realName" class="form-label">姓名</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
+                                            <input type="text" class="form-control" id="realName" th:field="*{realName}" placeholder="请输入您的姓名">
+                                        </div>
+                                        <div class="text-danger" th:if="${#fields.hasErrors('realName')}" th:errors="*{realName}"></div>
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <label for="email" class="form-label">电子邮箱</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fa-solid fa-envelope"></i></span>
+                                            <input type="email" class="form-control" id="email" th:field="*{email}" placeholder="example@example.com">
+                                        </div>
+                                        <div class="text-danger" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="phone" class="form-label">手机号码</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fa-solid fa-phone"></i></span>
+                                        <input type="tel" class="form-control" id="phone" th:field="*{phone}" placeholder="例如: 13800138000">
+                                    </div>
+                                    <div class="text-danger" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="bio" class="form-label">个人简介</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fa-solid fa-comment"></i></span>
+                                        <textarea class="form-control" id="bio" rows="4" th:field="*{bio}" placeholder="介绍一下自己..."></textarea>
+                                    </div>
+                                    <div class="text-danger" th:if="${#fields.hasErrors('bio')}" th:errors="*{bio}"></div>
+                                </div>
+                                
+                                <div class="d-flex justify-content-between mt-4">
+                                    <button type="reset" class="btn btn-outline-secondary">
+                                        <i class="fa-solid fa-undo me-1"></i> 重置
+                                    </button>
+                                    <button type="submit" class="btn btn-success profile-btn btn-save">
+                                        <i class="fa-solid fa-save me-1"></i> 保存资料
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- 安全设置 -->
+                        <div class="tab-pane fade" id="security" role="tabpanel" aria-labelledby="security-tab">
+                            <h5 class="section-title">
+                                <i class="fa-solid fa-key me-2"></i>修改密码
+                            </h5>
+                            <form th:action="@{/profile/change-password}" method="post">
+                                <div class="mb-3">
+                                    <label for="oldPassword" class="form-label">原密码</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+                                        <input type="password" class="form-control" id="oldPassword" name="oldPassword" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="newPassword" class="form-label">新密码</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fa-solid fa-key"></i></span>
+                                        <input type="password" class="form-control" id="newPassword" name="newPassword" required>
+                                    </div>
+                                    <div class="form-text">
+                                        <i class="fa-solid fa-info-circle me-1"></i> 密码长度必须大于等于6位
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="confirmPassword" class="form-label">确认新密码</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fa-solid fa-check-double"></i></span>
+                                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword" required>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-grid gap-2 mt-4">
+                                    <button type="submit" class="btn btn-primary profile-btn">
+                                        <i class="fa-solid fa-unlock-alt me-1"></i> 修改密码
+                                    </button>
+                                </div>
+                                
+                                <div class="alert alert-warning mt-4">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0">
+                                            <i class="fa-solid fa-exclamation-triangle fs-3"></i>
+                                        </div>
+                                        <div class="flex-grow-1 ms-3">
+                                            <h5 class="alert-heading">安全提示</h5>
+                                            <p class="mb-0">为了您的账户安全，建议定期修改密码，并使用包含字母、数字和符号的强密码。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加一个辅助脚本来处理密码强度检测 -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const newPasswordInput = document.getElementById('newPassword');
+            const confirmPasswordInput = document.getElementById('confirmPassword');
+            
+            // 密码匹配检查
+            confirmPasswordInput.addEventListener('input', function() {
+                if (newPasswordInput.value !== this.value) {
+                    this.setCustomValidity('两次输入的密码不一致');
+                } else {
+                    this.setCustomValidity('');
+                }
+            });
+            
+            newPasswordInput.addEventListener('input', function() {
+                if (confirmPasswordInput.value && confirmPasswordInput.value !== this.value) {
+                    confirmPasswordInput.setCustomValidity('两次输入的密码不一致');
+                } else {
+                    confirmPasswordInput.setCustomValidity('');
+                }
+            });
+        });
+    </script>
+</div>
+</body>
+</html> 

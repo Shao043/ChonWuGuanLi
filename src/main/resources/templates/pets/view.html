@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/base :: html}">
+<head>
+    <title id="pageTitle" th:text="${pet.name} + ' - 宠物详情 - 宠物管理系统'">宠物详情 - 宠物管理系统</title>
+    <th:block id="additionalStyles">
+        <!-- 如果需要额外的CSS可以放在这里 -->
+    </th:block>
+</head>
+<body>
+    <h1 id="pageHeader" th:text="${pet.name} + ' 的详细信息'">宠物详情</h1>
+    
+    <div id="content">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-4">
+                                <!-- 宠物照片 -->
+                                <div class="text-center">
+                                    <img th:if="${pet.photoUrl}" th:src="${pet.photoUrl}" alt="宠物照片" 
+                                         class="img-fluid rounded" style="max-height: 200px;">
+                                    <div th:unless="${pet.photoUrl}" class="bg-light d-flex align-items-center justify-content-center" 
+                                         style="height: 200px;">
+                                        <i class="bi bi-image text-secondary" style="font-size: 3rem;"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-8">
+                                <!-- 宠物基本信息 -->
+                                <table class="table">
+                                    <tbody>
+                                        <tr>
+                                            <th style="width: 30%;">名称</th>
+                                            <td th:text="${pet.name}">小白</td>
+                                        </tr>
+                                        <tr>
+                                            <th>类型</th>
+                                            <td th:text="${pet.type}">狗</td>
+                                        </tr>
+                                        <tr>
+                                            <th>品种</th>
+                                            <td th:text="${pet.breed != null ? pet.breed : '-'}">柴犬</td>
+                                        </tr>
+                                        <tr>
+                                            <th>性别</th>
+                                            <td th:text="${pet.gender}">雄性</td>
+                                        </tr>
+                                        <tr>
+                                            <th>出生日期</th>
+                                            <td th:text="${pet.birthDate != null ? #temporals.format(pet.birthDate, 'yyyy-MM-dd') : '-'}">2021-05-15</td>
+                                        </tr>
+                                        <tr>
+                                            <th>主人</th>
+                                            <td>
+                                                <a th:href="@{/owners/{id}(id=${pet.owner.id})}" th:text="${pet.owner.name}">张先生</a>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>创建时间</th>
+                                            <td th:text="${#temporals.format(pet.createTime, 'yyyy-MM-dd HH:mm')}">2023-01-01 10:00</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- 操作按钮 -->
+                        <div class="text-end mt-3">
+                            <a th:href="@{/pets}" class="btn btn-secondary me-2">
+                                返回列表
+                            </a>
+                            <a th:href="@{/pets/{id}/edit(id=${pet.id})}" class="btn btn-warning">
+                                编辑
+                            </a>
+                            <button type="button" class="btn btn-danger" 
+                                    data-id="${pet.id}" 
+                                    data-pet-name="${pet.name}"
+                                    th:attr="data-id=${pet.id}, data-pet-name=${pet.name}" 
+                                    onclick="confirmDelete(this.getAttribute('data-id'), this.getAttribute('data-pet-name'))">
+                                删除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 标签页 -->
+                <div class="mb-4">
+                    <ul class="nav nav-tabs" id="petTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="health-tab" data-bs-toggle="tab" data-bs-target="#health" 
+                                    type="button" role="tab" aria-selected="true">健康记录</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="appointment-tab" data-bs-toggle="tab" data-bs-target="#appointment" 
+                                    type="button" role="tab" aria-selected="false">预约记录</button>
+                        </li>
+                    </ul>
+                    <div class="tab-content border border-top-0 rounded-bottom p-3" id="petTabsContent">
+                        <!-- 健康记录 -->
+                        <div class="tab-pane fade show active" id="health" role="tabpanel" aria-labelledby="health-tab">
+                            <div class="d-flex justify-content-between mb-3">
+                                <h4 class="mb-0">健康记录</h4>
+                                <a th:href="@{/health-records/new(petId=${pet.id})}" class="btn btn-sm btn-success">
+                                    添加健康记录
+                                </a>
+                            </div>
+                            
+                            <div th:if="${#lists.isEmpty(pet.healthRecords)}" class="alert alert-info">
+                                暂无健康记录
+                            </div>
+                            
+                            <div th:if="${!#lists.isEmpty(pet.healthRecords)}" class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>记录类型</th>
+                                            <th>记录日期</th>
+                                            <th>描述</th>
+                                            <th>下次访问日期</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="record : ${pet.healthRecords}">
+                                            <td th:text="${record.recordType}">体检</td>
+                                            <td th:text="${#temporals.format(record.recordDate, 'yyyy-MM-dd')}">2023-06-15</td>
+                                            <td th:text="${record.description}">常规体检</td>
+                                            <td th:text="${record.nextVisitDate != null ? #temporals.format(record.nextVisitDate, 'yyyy-MM-dd') : '-'}">2023-12-15</td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a th:href="@{/health-records/{id}(id=${record.id})}" class="btn btn-primary" title="查看详情">
+                                                        查看
+                                                    </a>
+                                                    <a th:href="@{/health-records/{id}/edit(id=${record.id})}" class="btn btn-warning" title="编辑">
+                                                        编辑
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- 预约记录 -->
+                        <div class="tab-pane fade" id="appointment" role="tabpanel" aria-labelledby="appointment-tab">
+                            <div class="d-flex justify-content-between mb-3">
+                                <h4 class="mb-0">预约记录</h4>
+                                <a th:href="@{/appointments/new(petId=${pet.id})}" class="btn btn-sm btn-success">
+                                    添加预约
+                                </a>
+                            </div>
+                            
+                            <div th:if="${#lists.isEmpty(pet.appointments)}" class="alert alert-info">
+                                暂无预约记录
+                            </div>
+                            
+                            <div th:if="${!#lists.isEmpty(pet.appointments)}" class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>服务类型</th>
+                                            <th>预约时间</th>
+                                            <th>状态</th>
+                                            <th>备注</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="appointment : ${pet.appointments}">
+                                            <td th:text="${appointment.serviceType}">洗澡</td>
+                                            <td th:text="${#temporals.format(appointment.appointmentDate, 'yyyy-MM-dd HH:mm')}">2023-06-18 15:30</td>
+                                            <td>
+                                                <span class="badge" th:classappend="${
+                                                    appointment.status.name() == '待确认' ? 'bg-warning' : 
+                                                    appointment.status.name() == '已确认' ? 'bg-info' : 
+                                                    appointment.status.name() == '已完成' ? 'bg-success' : 
+                                                    appointment.status.name() == '已取消' ? 'bg-danger' : 'bg-secondary'
+                                                }" th:text="${appointment.status}">待确认</span>
+                                            </td>
+                                            <td th:text="${appointment.remarks != null ? appointment.remarks : '-'}">无</td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a th:href="@{/appointments/{id}(id=${appointment.id})}" class="btn btn-primary" title="查看详情">
+                                                        查看
+                                                    </a>
+                                                    <a th:href="@{/appointments/{id}/edit(id=${appointment.id})}" class="btn btn-warning" title="编辑">
+                                                        编辑
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <!-- 宠物主人信息卡片 -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">主人信息</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <strong>姓名：</strong>
+                            <a th:href="@{/owners/{id}(id=${pet.owner.id})}" th:text="${pet.owner.name}">张先生</a>
+                        </div>
+                        <div class="mb-3">
+                            <strong>电话：</strong>
+                            <span th:text="${pet.owner.phone}">13800138000</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>邮箱：</strong>
+                            <span th:text="${pet.owner.email != null ? pet.owner.email : '-'}">zhang@example.com</span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>地址：</strong>
+                            <span th:text="${pet.owner.address != null ? pet.owner.address : '-'}">北京市朝阳区xxx街道</span>
+                        </div>
+                        <div class="mt-3">
+                            <a th:href="@{/owners/{id}(id=${pet.owner.id})}" class="btn btn-outline-primary btn-sm">
+                                查看主人详情
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 快速链接 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">快速操作</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="list-group">
+                            <a th:href="@{/health-records/new(petId=${pet.id})}" class="list-group-item list-group-item-action">
+                                添加健康记录
+                            </a>
+                            <a th:href="@{/appointments/new(petId=${pet.id})}" class="list-group-item list-group-item-action">
+                                添加预约
+                            </a>
+                            <a th:href="@{/pets/{id}/edit(id=${pet.id})}" class="list-group-item list-group-item-action">
+                                编辑宠物信息
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 删除确认模态框 -->
+    <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteModalLabel">确认删除</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body">
+                    您确定要删除名为 <span id="petName" class="fw-bold"></span> 的宠物记录吗？此操作不可撤销。
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <form id="deleteForm" method="post">
+                        <input type="hidden" name="_csrf" th:value="${_csrf.token}" />
+                        <button type="submit" class="btn btn-danger">删除</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <th:block id="additionalScripts">
+        <script>
+            function confirmDelete(petId, petName) {
+                // 设置模态框内容
+                document.getElementById('petName').textContent = petName || '未命名宠物';
+                
+                // 设置表单action
+                var deleteForm = document.getElementById('deleteForm');
+                deleteForm.action = '/pets/' + petId + '/delete';
+                
+                // 获取和显示模态框
+                var modalElement = document.getElementById('deleteModal');
+                
+                // 尝试使用Bootstrap显示模态框
+                if (window.bootstrap && bootstrap.Modal) {
+                    var modal = new bootstrap.Modal(modalElement);
+                    modal.show();
+                } else {
+                    // 如果Bootstrap不可用，使用原生确认对话框
+                    if (confirm('您确定要删除名为 "' + petName + '" 的宠物吗？此操作不可撤销。')) {
+                        deleteForm.submit();
+                    }
+                }
+            }
+        </script>
+    </th:block>
+</body>
+</html> 

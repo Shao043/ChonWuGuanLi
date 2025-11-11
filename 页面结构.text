@@ -1,0 +1,27 @@
+pet-management-frontend/
+├── public/                         # 存放静态资源，不会被webpack处理
+├── src/                            # 源代码目录
+│   ├── assets/                     # 静态资源文件(图片、样式等)
+│   ├── components/                 # Vue组件目录
+│   │   ├── common/                 # 通用组件(按钮、表单、导航栏等)
+│   │   ├── owner/                  # 宠物主人相关组件
+│   │   ├── pet/                    # 宠物相关组件
+│   │   ├── health/                 # 健康记录相关组件
+│   │   └── appointment/            # 预约相关组件
+│   ├── router/                     # 路由配置
+│   ├── store/                      # Vuex/Pinia状态管理
+│   ├── views/                      # 页面视图组件
+│   │   ├── auth/                   # 认证相关页面(登录、注册)
+│   │   ├── dashboard/              # 仪表盘/首页
+│   │   ├── owner/                  # 宠物主人管理页面
+│   │   ├── pet/                    # 宠物管理页面
+│   │   ├── health/                 # 健康记录管理页面
+│   │   └── appointment/            # 预约管理页面
+│   ├── services/                   # API服务和工具函数
+│   │   ├── api.js                  # API基础配置
+│   │   ├── auth.service.js         # 认证相关API服务
+│   │   └── ...                     # 其他API服务
+│   ├── App.vue                     # 根组件
+│   └── main.js                     # 应用入口文件，Vue实例化
+├── package.json                    # 项目依赖配置和脚本
+└── README.md                       # 项目说明文档
